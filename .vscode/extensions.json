@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "ms-mssql.mssql",
+    "ms-python.python",
+    "ms-azuretools.vscode-azurestorage",
+    "ms-azuretools.vscode-azureresourcegroups",
+    "yzhang.markdown-all-in-one"
+  ]
+}
