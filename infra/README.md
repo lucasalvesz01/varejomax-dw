@@ -5,13 +5,13 @@ Passo a passo para criar os recursos no Azure (Etapa 2). Cada recurso é criado 
 **Padrões para todos os recursos**
 - Assinatura: conta gratuita (crédito até ~07/01/2027). Ver [ADR 0002](../docs/decisoes/0002-estrategia-credito-azure.md).
 - Resource group: `rg-varejomax-dw`.
-- Região: **Brazil South**.
+- Região: **Central US** para SQL, Storage e ADF; o resource group ficou em Brazil South. Ver [ADR 0003](../docs/decisoes/0003-regiao-central-us.md).
 
 ## Checklist (na ordem)
 
 - [x] 1. Resource group `rg-varejomax-dw`
 - [x] 2. Budget de R$ 110 (≈ US$ 20) com alerta por e-mail
-- [ ] 3. Azure SQL Server lógico + banco `varejomax-oltp` ("Apply offer" + "Auto-pause the database until next month")
+- [x] 3. Azure SQL Server lógico + banco `varejomax-oltp` ("Apply offer" + "Auto-pause the database until next month")
 - [ ] 4. Banco `varejomax-dw` (mesmas opções de oferta gratuita)
 - [ ] 5. Storage account com namespace hierárquico (ADLS Gen2) + container `raw`
 - [ ] 6. Azure Data Factory (conectado ao Git, pasta `adf/`)
@@ -43,3 +43,22 @@ Passo a passo para criar os recursos no Azure (Etapa 2). Cada recurso é criado 
   az consumption budget create --budget-name budget-varejomax-dw --amount 110 --category cost --time-grain monthly --start-date 2026-12-01 --end-date 2028-11-30
   ```
   (os alertas por e-mail são configurados com mais facilidade pelo portal)
+
+### Passo 3 — Servidor SQL + banco `varejomax-oltp` (2026-12-21)
+
+- **Portal:** Bancos de dados SQL → + Criar → faixa **"Apply offer"** (oferta gratuita).
+- **Básico:** RG `rg-varejomax-dw`, banco `varejomax-oltp`, servidor novo `sql-varejomax-dw-lucas` em **Central US**, autenticação **SQL + Microsoft Entra** (login SQL `sqladmin_varejomax`; admin Entra = minha conta).
+- **Oferta gratuita conferida na revisão:** "First 32 GB storage free", "First 100,000 vCore seconds free", **Overage billing: Disabled** (= auto-pause até o mês seguinte), custo estimado 0.00 USD. Computação: Uso Geral serverless, Gen5, 2 vCores. Backup com redundância local.
+- **Rede:** ponto de extremidade público; "Permitir serviços e recursos do Azure" = Sim; IP do cliente atual = Sim; TLS mínimo 1.2; política de conexão Default.
+- **Segurança:** Microsoft Defender for SQL = **Agora não** (é pago).
+- **Teste:** VS Code (extensão mssql, Login do SQL, Criptografar = Obrigatório) → `SELECT @@VERSION, DB_NAME(), SYSDATETIME();` retornou `Microsoft SQL Azure 12.0.2000.8`, banco `varejomax-oltp`.
+- **Problemas encontrados:**
+  1. Brazil South bloqueada para criar o servidor ("a sua assinatura não tem acesso...") → troquei para Central US ([ADR 0003](../docs/decisoes/0003-regiao-central-us.md)).
+  2. A aba Rede veio com "Sem acesso" → mudei para ponto de extremidade público com as regras de firewall.
+  3. `SYSDATETIME()` retorna **UTC** → converter para o horário de Brasília nas cargas do DW.
+- **Azure CLI (equivalente, referência):**
+  ```powershell
+  az sql server create --name sql-varejomax-dw-lucas --resource-group rg-varejomax-dw --location centralus --admin-user sqladmin_varejomax --admin-password "<do .env>"
+  az sql db create --name varejomax-oltp --server sql-varejomax-dw-lucas --resource-group rg-varejomax-dw --use-free-limit --free-limit-exhaustion-behavior AutoPause
+  az sql server firewall-rule create --server sql-varejomax-dw-lucas --resource-group rg-varejomax-dw --name AllowAzureServices --start-ip-address 0.0.0.0 --end-ip-address 0.0.0.0
+  ```

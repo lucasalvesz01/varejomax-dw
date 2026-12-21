@@ -69,7 +69,7 @@ Usamos as ferramentas pedidas na vaga. A estratégia de custo está no [ADR 0002
 
 - **Conta gratuita** criada em **08/12/2026**: US$ 200 de crédito por 30 dias, **até ~07/01/2027**.
 - Enquanto não houver migração para pay-as-you-go, **não existe cobrança no cartão**. Quando o crédito ou o prazo acaba, a assinatura é **desativada** (os recursos ficam inacessíveis e depois são apagados).
-- **Região: Brazil South** em todos os recursos.
+- **Região: Central US** para SQL, Storage e ADF (Brazil South bloqueada para Azure SQL na conta gratuita; ver [ADR 0003](docs/decisoes/0003-regiao-central-us.md)). O resource group ficou em Brazil South.
 
 | Camada | Ferramenta | Custo |
 | --- | --- | --- |
@@ -135,7 +135,7 @@ Power BI (camada semântica)
 Transversal: schema ctl → log de execução, watermark, resultados de qualidade
 ```
 
-- Todos os recursos ficam em **Brazil South**, no resource group `rg-varejomax-dw`.
+- Os recursos ficam em **Central US**, no resource group `rg-varejomax-dw` (ADR 0003).
 - O diagrama acima é a **Fase 1** (com crédito): arquitetura completa, com ADLS e Copy Activity.
 - **Fase 2** (custo zero, só se houver migração para pay-as-you-go): sem ADLS e sem Copy. O ADF só orquestra (atividade Web para a API PTAX e atividades Stored Procedure para as cargas `stg` → `dw`). A forma de levar o OLTP e as metas até o `stg` nessa fase fica para um ADR próprio, se a Fase 2 acontecer.
 
