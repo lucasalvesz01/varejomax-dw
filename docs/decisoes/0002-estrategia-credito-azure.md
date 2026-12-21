@@ -1,6 +1,7 @@
 # ADR 0002 — Estratégia de uso do crédito da conta gratuita do Azure
 
 - **Data:** 2026-12-12
+- **Revisão:** 2026-12-16 (o budget fica em reais: US$ 20 ≈ R$ 110; ver histórico do [ADR 0001](0001-stack-azure.md))
 - **Status:** aceita
 
 ## Contexto

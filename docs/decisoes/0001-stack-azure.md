@@ -31,3 +31,4 @@ A vaga pede Azure Data Factory, SQL avançado e Data Warehouse. O projeto precis
 | Data | O que mudou | Por quê |
 | --- | --- | --- |
 | 2026-12-12 | Budget de US$ 5 → US$ 20 (fase com crédito) e US$ 1 (fase sem crédito); região Brazil South; nome exato das opções da oferta gratuita do Azure SQL | Conta gratuita criada com US$ 200 de crédito por 30 dias (ADR 0002) |
+| 2026-12-16 | Budget configurado em **R$ 110** (≈ US$ 20); na Fase 2, US$ 1 ≈ R$ 6 | A moeda de faturamento da assinatura é BRL: o Cost Management usa a moeda da conta, não dólar |
