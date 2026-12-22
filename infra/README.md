@@ -16,6 +16,15 @@ Passo a passo para criar os recursos no Azure (Etapa 2). Cada recurso é criado 
 - [ ] 5. Storage account com namespace hierárquico (ADLS Gen2) + container `raw`
 - [ ] 6. Azure Data Factory (conectado ao Git, pasta `adf/`)
 
+## Problemas recorrentes (runbook)
+
+| Sintoma | Causa | Solução |
+| --- | --- | --- |
+| `Client with IP address 'x.x.x.x' is not allowed to access the server` | O IP da internet de casa é dinâmico e mudou | Portal → SQL servers → `sql-varejomax-dw-lucas` → Segurança → Rede → editar a regra `casa-lucas` com o IP novo (início = fim) → Salvar. Comparar o IP da mensagem com o IP da regra |
+| `...without authenticating through MFA` ao criar uma regra pelo VS Code | O Azure exige MFA para criar/alterar/apagar recursos, e o login da extensão não tinha MFA | Fazer a operação pelo portal (que pede MFA) e ativar a verificação em duas etapas na conta Microsoft |
+| `Login failed for user` | Senha errada ou desatualizada na conexão salva | Editar a conexão no VS Code (ícone de lápis) com a senha do `.env` |
+| Timeout na primeira conexão do dia | O banco serverless estava pausado e está acordando | Esperar 30–60 s e tentar de novo |
+
 ## Registro dos passos
 
 <!-- Cada passo concluído ganha uma seção: data, cliques no portal, configurações escolhidas, equivalente em Azure CLI e problemas encontrados. -->
