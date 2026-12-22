@@ -12,7 +12,7 @@ Passo a passo para criar os recursos no Azure (Etapa 2). Cada recurso é criado 
 - [x] 1. Resource group `rg-varejomax-dw`
 - [x] 2. Budget de R$ 110 (≈ US$ 20) com alerta por e-mail
 - [x] 3. Azure SQL Server lógico + banco `varejomax-oltp` ("Apply offer" + "Auto-pause the database until next month")
-- [ ] 4. Banco `varejomax-dw` (mesmas opções de oferta gratuita)
+- [x] 4. Banco `varejomax-dw` (mesmas opções de oferta gratuita)
 - [ ] 5. Storage account com namespace hierárquico (ADLS Gen2) + container `raw`
 - [ ] 6. Azure Data Factory (conectado ao Git, pasta `adf/`)
 
@@ -70,4 +70,16 @@ Passo a passo para criar os recursos no Azure (Etapa 2). Cada recurso é criado 
   az sql server create --name sql-varejomax-dw-lucas --resource-group rg-varejomax-dw --location centralus --admin-user sqladmin_varejomax --admin-password "<do .env>"
   az sql db create --name varejomax-oltp --server sql-varejomax-dw-lucas --resource-group rg-varejomax-dw --use-free-limit --free-limit-exhaustion-behavior AutoPause
   az sql server firewall-rule create --server sql-varejomax-dw-lucas --resource-group rg-varejomax-dw --name AllowAzureServices --start-ip-address 0.0.0.0 --end-ip-address 0.0.0.0
+  ```
+
+### Passo 4 — Banco `varejomax-dw` (2026-12-22)
+
+- **Portal:** Bancos de dados SQL → + Criar → **Apply offer** → servidor **existente** `sql-varejomax-dw-lucas` (Central US).
+- **Conferido na revisão:** Cobrança por excedente = **Desabilitado**, total estimado **Gratuito**, serverless Gen5 2 vCores, 32 GB, backup com redundância local, Defender = Agora não, ordenação `SQL_Latin1_General_CP1_CI_AS` (igual ao OLTP).
+- **Rede:** herdada do servidor (nada a configurar).
+- **Tag:** o assistente simplificado não mostrou a aba de rótulos → aplicada depois, no banco → Marcações → `projeto = varejomax-dw`.
+- **Por que um banco separado do OLTP:** isolamento de carga de trabalho (consultas analíticas pesadas não afetam o sistema transacional) e cota gratuita própria por banco.
+- **Azure CLI (equivalente, referência):**
+  ```powershell
+  az sql db create --name varejomax-dw --server sql-varejomax-dw-lucas --resource-group rg-varejomax-dw --use-free-limit --free-limit-exhaustion-behavior AutoPause --tags projeto=varejomax-dw
   ```
