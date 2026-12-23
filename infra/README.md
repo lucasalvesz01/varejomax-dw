@@ -14,7 +14,7 @@ Passo a passo para criar os recursos no Azure (Etapa 2). Cada recurso é criado 
 - [x] 3. Azure SQL Server lógico + banco `varejomax-oltp` ("Apply offer" + "Auto-pause the database until next month")
 - [x] 4. Banco `varejomax-dw` (mesmas opções de oferta gratuita)
 - [x] 5. Storage account com namespace hierárquico (ADLS Gen2) + container `raw`
-- [ ] 6. Azure Data Factory (conectado ao Git, pasta `adf/`)
+- [x] 6. Azure Data Factory (conectado ao Git, pasta `adf/`)
 
 ## Problemas recorrentes (runbook)
 
@@ -22,6 +22,7 @@ Passo a passo para criar os recursos no Azure (Etapa 2). Cada recurso é criado 
 | --- | --- | --- |
 | `Client with IP address 'x.x.x.x' is not allowed to access the server` | O IP da internet de casa é dinâmico e mudou | Portal → SQL servers → `sql-varejomax-dw-lucas` → Segurança → Rede → editar a regra `casa-lucas` com o IP novo (início = fim) → Salvar. Comparar o IP da mensagem com o IP da regra |
 | `...without authenticating through MFA` ao criar uma regra pelo VS Code | O Azure exige MFA para criar/alterar/apagar recursos, e o login da extensão não tinha MFA | Fazer a operação pelo portal (que pede MFA) e ativar a verificação em duas etapas na conta Microsoft |
+| `git push` rejeitado ("fetch first") | O ADF fez commits no GitHub que não estão no PC | `git pull` e depois `git push` |
 | `Login failed for user` | Senha errada ou desatualizada na conexão salva | Editar a conexão no VS Code (ícone de lápis) com a senha do `.env` |
 | Timeout na primeira conexão do dia | O banco serverless estava pausado e está acordando | Esperar 30–60 s e tentar de novo |
 
@@ -101,4 +102,23 @@ Passo a passo para criar os recursos no Azure (Etapa 2). Cada recurso é criado 
   ```powershell
   az storage account create --name stvarejomaxdwlucas --resource-group rg-varejomax-dw --location centralus --sku Standard_LRS --kind StorageV2 --hns true --access-tier Hot --min-tls-version TLS1_2 --allow-blob-public-access false --tags projeto=varejomax-dw
   az storage container create --name raw --account-name stvarejomaxdwlucas --auth-mode login
+  ```
+
+### Passo 6 — Azure Data Factory + integração com o GitHub (2026-12-23)
+
+**6a. Criação**
+- **Portal:** Data factories → + Criar.
+- **Configuração:** nome `adf-varejomax-dw-lucas`, **Central US**, V2, Git = **configurar mais tarde**, ponto de extremidade público, **sem** rede virtual gerenciada (custo extra), criptografia padrão, tag `projeto = varejomax-dw`.
+- **Custo:** zero com a fábrica parada; cobra-se por execução de atividade e por tempo de cópia.
+- Não usar o botão "Exibir no Fabric (versão prévia)": é outro produto, fora do escopo.
+
+**6b. Git (ADF Studio → Gerenciar → Configuração do Git)**
+- Tipo **GitHub**, conta `lucasalvesz01`, repositório `varejomax-dw` (autorizei o app "Azure Data Factory" no GitHub; revogável em GitHub → Settings → Applications).
+- Branch de colaboração **`main`**, branch de publicação **`adf_publish`** (criada no primeiro Publicar), **pasta raiz `/adf`**, sem importar recursos.
+- Ao conectar, o ADF fez 2 commits na `main` criando `adf/publish_config.json`.
+- **Salvar** = commit do JSON direto no GitHub (`main`). **Publicar** = implanta no serviço ativo (o que os triggers executam) e gera os templates ARM na `adf_publish`.
+- **Regra:** o ADF faz commits no repositório → rodar **`git pull` antes de mexer no projeto pelo VS Code**, para evitar push rejeitado.
+- **Azure CLI (equivalente, referência):**
+  ```powershell
+  az datafactory create --name adf-varejomax-dw-lucas --resource-group rg-varejomax-dw --location centralus --tags projeto=varejomax-dw
   ```
