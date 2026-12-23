@@ -13,7 +13,7 @@ Passo a passo para criar os recursos no Azure (Etapa 2). Cada recurso é criado 
 - [x] 2. Budget de R$ 110 (≈ US$ 20) com alerta por e-mail
 - [x] 3. Azure SQL Server lógico + banco `varejomax-oltp` ("Apply offer" + "Auto-pause the database until next month")
 - [x] 4. Banco `varejomax-dw` (mesmas opções de oferta gratuita)
-- [ ] 5. Storage account com namespace hierárquico (ADLS Gen2) + container `raw`
+- [x] 5. Storage account com namespace hierárquico (ADLS Gen2) + container `raw`
 - [ ] 6. Azure Data Factory (conectado ao Git, pasta `adf/`)
 
 ## Problemas recorrentes (runbook)
@@ -82,4 +82,23 @@ Passo a passo para criar os recursos no Azure (Etapa 2). Cada recurso é criado 
 - **Azure CLI (equivalente, referência):**
   ```powershell
   az sql db create --name varejomax-dw --server sql-varejomax-dw-lucas --resource-group rg-varejomax-dw --use-free-limit --free-limit-exhaustion-behavior AutoPause --tags projeto=varejomax-dw
+  ```
+
+### Passo 5 — Storage Account ADLS Gen2 + container `raw` (2026-12-23)
+
+- **Portal:** Contas de armazenamento → + Criar.
+- **Básico:** nome `stvarejomaxdwlucas` (3–24 caracteres, só minúsculas e números, único no mundo), **Central US**, desempenho **Standard**, redundância **LRS**.
+- **Avançado:** **namespace hierárquico = Habilitado** (é o que torna a conta um ADLS Gen2; irreversível na prática), transferência segura habilitada, acesso anônimo ao blob **desabilitado**, acesso por chave da conta habilitado (para o ADF; avaliar Managed Identity na Etapa 6), TLS 1.2, camada **Hot**.
+- **Rede:** acesso público de todas as redes (mesmo trade-off do SQL, ADR 0003).
+- **Proteção de dados:** exclusão temporária de blob e container por 7 dias; controle de versão e feed de alterações desabilitados.
+- **Segurança:** Defender para Armazenamento desabilitado (é pago).
+- **Tag:** `projeto = varejomax-dw`.
+- **Container:** `raw`, nível de acesso **Privado**. Subpastas (`oltp/`, `metas/`, `ptax/` por data) serão criadas pelo ADF na Etapa 6.
+- **Custo esperado:** centavos (por GB armazenado e por operação); não há oferta gratuita, sai do crédito.
+- **Verificação:** Visão geral → Propriedades → Namespace hierárquico = Habilitado.
+- **Problema encontrado:** na primeira revisão, o namespace hierárquico estava **Desabilitado**. Corrigido antes de criar, graças à conferência da tela de revisão.
+- **Azure CLI (equivalente, referência):**
+  ```powershell
+  az storage account create --name stvarejomaxdwlucas --resource-group rg-varejomax-dw --location centralus --sku Standard_LRS --kind StorageV2 --hns true --access-tier Hot --min-tls-version TLS1_2 --allow-blob-public-access false --tags projeto=varejomax-dw
+  az storage container create --name raw --account-name stvarejomaxdwlucas --auth-mode login
   ```
